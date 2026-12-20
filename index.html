@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111313">
+  <meta name="description" content="A polished, quick-play game of Tic Tac Toe.">
+  <link rel="icon" href="data:,">
+  <title>Tic Tac Toe — One More Round</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #111313;
+      --surface: #191c1b;
+      --surface-raised: #202422;
+      --line: #333936;
+      --muted: #9da69f;
+      --text: #f2f4ed;
+      --lime: #d3fb62;
+      --coral: #ff886e;
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px 18px;
+      overflow-x: hidden;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(211, 251, 98, .075), transparent 38rem),
+        var(--background);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button { font: inherit; }
+
+    .game {
+      width: min(100%, 448px);
+      text-align: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 13px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before,
+    .eyebrow::after {
+      width: 18px;
+      height: 1px;
+      background: var(--line);
+      content: "";
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(42px, 11vw, 58px);
+      font-weight: 850;
+      letter-spacing: -.075em;
+      line-height: .98;
+    }
+
+    h1 span { color: var(--lime); }
+
+    .subtitle {
+      margin: 12px 0 25px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 15px;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: rgba(25, 28, 27, .88);
+    }
+
+    .player {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 12px;
+      text-align: left;
+      transition: background .2s ease;
+    }
+
+    .player.active { background: var(--surface-raised); }
+
+    .player-mark {
+      display: grid;
+      flex: 0 0 34px;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 18px;
+      font-weight: 850;
+    }
+
+    .player-x .player-mark { color: var(--lime); }
+    .player-o .player-mark { color: var(--coral); }
+
+    .player-copy { min-width: 0; }
+
+    .player-name {
+      display: block;
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-overflow: ellipsis;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .player-score {
+      display: block;
+      margin-top: 2px;
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .score-divider {
+      color: #656d67;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .12em;
+    }
+
+    .turn-indicator {
+      display: flex;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      margin-bottom: 14px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .turn-mark {
+      display: grid;
+      width: 26px;
+      height: 26px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--lime);
+      font-size: 15px;
+      font-weight: 850;
+    }
+
+    .turn-mark.o { color: var(--coral); }
+    .turn-indicator.won { color: var(--text); }
+    .turn-indicator.draw .turn-mark { color: var(--text); }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+      aspect-ratio: 1;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: 0 22px 65px rgba(0, 0, 0, .24);
+    }
+
+    .cell {
+      display: grid;
+      min-width: 0;
+      place-items: center;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 15px;
+      background: var(--surface-raised);
+      color: var(--text);
+      cursor: pointer;
+      font-size: clamp(54px, 16vw, 82px);
+      font-weight: 850;
+      line-height: 1;
+      -webkit-tap-highlight-color: transparent;
+      transition: background .16s ease, border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+    }
+
+    .cell:not(:disabled):hover {
+      transform: translateY(-2px);
+      border-color: #505a51;
+      background: #282d29;
+    }
+
+    .cell:active:not(:disabled) { transform: scale(.96); }
+    .cell.x { color: var(--lime); }
+    .cell.o { color: var(--coral); }
+    .cell.win {
+      border-color: rgba(211, 251, 98, .48);
+      background: rgba(211, 251, 98, .12);
+      box-shadow: inset 0 0 25px rgba(211, 251, 98, .06);
+    }
+
+    .cell:focus-visible,
+    .control:focus-visible {
+      outline: 3px solid var(--lime);
+      outline-offset: 3px;
+    }
+
+    .cell:disabled { cursor: default; }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .control {
+      min-height: 43px;
+      padding: 0 17px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 750;
+      transition: border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+
+    .control:hover {
+      transform: translateY(-1px);
+      border-color: #626c63;
+      background: var(--surface);
+    }
+
+    .control.primary {
+      border-color: var(--lime);
+      background: var(--lime);
+      color: #171a13;
+    }
+
+    .control.primary:hover {
+      border-color: #e0ff88;
+      background: #e0ff88;
+    }
+
+    .hint {
+      margin: 19px 0 0;
+      color: #727b74;
+      font-size: 11px;
+      letter-spacing: .025em;
+    }
+
+    @media (max-width: 380px) {
+      .scoreboard { gap: 5px; padding: 9px; }
+      .player { gap: 7px; padding: 7px 5px; }
+      .player-mark { flex-basis: 30px; width: 30px; height: 30px; }
+      .control { padding-inline: 13px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <p class="eyebrow">The little classic</p>
+    <h1>Tic <span>Tac</span> Toe</h1>
+    <p class="subtitle">Three in a row. Bragging rights forever.</p>
+
+    <section class="scoreboard" aria-label="Score">
+      <div class="player player-x active" id="player-x">
+        <span class="player-mark" aria-hidden="true">×</span>
+        <span class="player-copy">
+          <span class="player-name">Player one</span>
+          <span class="player-score" id="score-x">0</span>
+        </span>
+      </div>
+      <span class="score-divider" aria-hidden="true">SCORE</span>
+      <div class="player player-o" id="player-o">
+        <span class="player-mark" aria-hidden="true">○</span>
+        <span class="player-copy">
+          <span class="player-name">Player two</span>
+          <span class="player-score" id="score-o">0</span>
+        </span>
+      </div>
+    </section>
+
+    <div class="turn-indicator" id="status" aria-live="polite" aria-atomic="true">
+      <span class="turn-mark" id="turn-mark" aria-hidden="true">×</span>
+      <span id="status-text">Player one’s turn</span>
+    </div>
+
+    <div class="board" id="board" role="group" aria-label="Tic Tac Toe board">
+      <button class="cell" type="button" aria-label="Top left, empty" data-index="0"></button>
+      <button class="cell" type="button" aria-label="Top center, empty" data-index="1"></button>
+      <button class="cell" type="button" aria-label="Top right, empty" data-index="2"></button>
+      <button class="cell" type="button" aria-label="Middle left, empty" data-index="3"></button>
+      <button class="cell" type="button" aria-label="Center, empty" data-index="4"></button>
+      <button class="cell" type="button" aria-label="Middle right, empty" data-index="5"></button>
+      <button class="cell" type="button" aria-label="Bottom left, empty" data-index="6"></button>
+      <button class="cell" type="button" aria-label="Bottom center, empty" data-index="7"></button>
+      <button class="cell" type="button" aria-label="Bottom right, empty" data-index="8"></button>
+    </div>
+
+    <div class="actions">
+      <button class="control primary" id="new-round" type="button">New round</button>
+      <button class="control" id="reset-score" type="button">Reset score</button>
+    </div>
+    <p class="hint">Two players · Take turns · Arrow keys to move</p>
+  </main>
+
+  <script>
+    const boardElement = document.querySelector("#board");
+    const statusElement = document.querySelector("#status");
+    const statusText = document.querySelector("#status-text");
+    const turnMark = document.querySelector("#turn-mark");
+    const cells = [...document.querySelectorAll(".cell")];
+    const scoreElements = {
+      X: document.querySelector("#score-x"),
+      O: document.querySelector("#score-o")
+    };
+    const players = {
+      X: document.querySelector("#player-x"),
+      O: document.querySelector("#player-o")
+    };
+    const labels = [
+      "Top left", "Top center", "Top right",
+      "Middle left", "Center", "Middle right",
+      "Bottom left", "Bottom center", "Bottom right"
+    ];
+    const wins = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+
+    let board = Array(9).fill("");
+    let turn = "X";
+    let gameOver = false;
+    let scores = { X: 0, O: 0 };
+
+    function findWinner() {
+      for (const line of wins) {
+        const [a, b, c] = line;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return { symbol: board[a], line };
+        }
+      }
+      return null;
+    }
+
+    function showTurn(symbol) {
+      turnMark.textContent = symbol === "X" ? "×" : "○";
+      turnMark.classList.toggle("o", symbol === "O");
+      statusText.textContent = symbol === "X" ? "Player one’s turn" : "Player two’s turn";
+      statusElement.classList.remove("won", "draw");
+      players.X.classList.toggle("active", symbol === "X");
+      players.O.classList.toggle("active", symbol === "O");
+    }
+
+    function finishRound() {
+      const winner = findWinner();
+      if (winner) {
+        gameOver = true;
+        scores[winner.symbol] += 1;
+        scoreElements[winner.symbol].textContent = scores[winner.symbol];
+        statusText.textContent = winner.symbol === "X" ? "Player one wins!" : "Player two wins!";
+        statusElement.classList.add("won");
+        turnMark.textContent = winner.symbol === "X" ? "×" : "○";
+        turnMark.classList.toggle("o", winner.symbol === "O");
+        winner.line.forEach(index => cells[index].classList.add("win"));
+        players.X.classList.toggle("active", winner.symbol === "X");
+        players.O.classList.toggle("active", winner.symbol === "O");
+        cells.forEach(cell => cell.disabled = true);
+        document.querySelector("#new-round").focus();
+      } else if (board.every(Boolean)) {
+        gameOver = true;
+        statusText.textContent = "It's a draw!";
+        turnMark.textContent = "↔";
+        turnMark.classList.remove("o");
+        statusElement.classList.add("draw");
+        players.X.classList.remove("active");
+        players.O.classList.remove("active");
+        document.querySelector("#new-round").focus();
+      } else {
+        showTurn(turn);
+      }
+    }
+
+    function play(index) {
+      if (gameOver || board[index]) return;
+      board[index] = turn;
+      const cell = cells[index];
+      cell.textContent = turn === "X" ? "×" : "○";
+      cell.classList.add(turn.toLowerCase());
+      cell.setAttribute("aria-label", `${labels[index]}, ${turn}`);
+      cell.disabled = true;
+      turn = turn === "X" ? "O" : "X";
+      finishRound();
+    }
+
+    function newRound() {
+      board = Array(9).fill("");
+      turn = "X";
+      gameOver = false;
+      cells.forEach((cell, index) => {
+        cell.textContent = "";
+        cell.disabled = false;
+        cell.className = "cell";
+        cell.setAttribute("aria-label", `${labels[index]}, empty`);
+      });
+      showTurn(turn);
+      cells[0].focus();
+    }
+
+    function resetScore() {
+      scores = { X: 0, O: 0 };
+      scoreElements.X.textContent = "0";
+      scoreElements.O.textContent = "0";
+      newRound();
+    }
+
+    boardElement.addEventListener("click", event => {
+      const cell = event.target.closest(".cell");
+      if (cell) play(Number(cell.dataset.index));
+    });
+
+    boardElement.addEventListener("keydown", event => {
+      const active = document.activeElement;
+      if (!active.classList.contains("cell")) return;
+
+      const index = Number(active.dataset.index);
+      const row = Math.floor(index / 3);
+      const column = index % 3;
+      const movement = {
+        ArrowLeft: [row, column - 1],
+        ArrowRight: [row, column + 1],
+        ArrowUp: [row - 1, column],
+        ArrowDown: [row + 1, column]
+      }[event.key];
+      if (!movement) return;
+
+      const [nextRow, nextColumn] = movement;
+      if (nextRow >= 0 && nextRow < 3 && nextColumn >= 0 && nextColumn < 3) {
+        cells[nextRow * 3 + nextColumn].focus();
+      }
+      event.preventDefault();
+    });
+
+    document.querySelector("#new-round").addEventListener("click", newRound);
+    document.querySelector("#reset-score").addEventListener("click", resetScore);
+    showTurn(turn);
+  </script>
+</body>
+</html>
